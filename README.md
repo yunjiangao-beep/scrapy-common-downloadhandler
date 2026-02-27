@@ -27,9 +27,12 @@ DOWNLOAD_HANDLERS = {
     "http": "scrapy_common_downloadhandler.CommonDownloadHandler",
     "https": "scrapy_common_downloadhandler.CommonDownloadHandler",
 }
+USER_AGENT = ""
 ```
 
-No additional settings or flags are needed. All three download modes are available once the handler is configured.
+`USER_AGENT` must be set to an empty string. This prevents Scrapy's `UserAgentMiddleware` from injecting a default User-Agent header (e.g. `Scrapy/x.x.x`), which would conflict with the browser User-Agent that curl_cffi automatically provides during impersonation — resulting in a TLS fingerprint / User-Agent mismatch detectable by anti-bot systems.
+
+No other additional settings or flags are needed. All three download modes are available once the handler is configured.
 
 ### 2. Use in your spider
 
@@ -123,6 +126,7 @@ Responses carry a flag indicating which download mode was used:
 
 ## Notes
 
+- `USER_AGENT = ""` is **required**. Without it, Scrapy's `UserAgentMiddleware` will set the User-Agent header before the request reaches the download handler, overriding the browser-matched User-Agent that curl_cffi provides during impersonation.
 - cloudscraper is a synchronous library (based on requests). The handler uses `deferToThread` to run it in a thread pool, avoiding reactor blocking.
 - Internal redirects are disabled (`allow_redirects=False`) in cloudscraper mode. Redirects are handled by Scrapy's `RedirectMiddleware`.
 - The `Content-Encoding` header is stripped from cloudscraper responses. Decompression is handled by Scrapy's `HttpCompressionMiddleware`.

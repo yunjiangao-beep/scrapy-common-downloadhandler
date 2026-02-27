@@ -27,9 +27,12 @@ DOWNLOAD_HANDLERS = {
     "http": "scrapy_common_downloadhandler.CommonDownloadHandler",
     "https": "scrapy_common_downloadhandler.CommonDownloadHandler",
 }
+USER_AGENT = ""
 ```
 
-不需要任何额外开关，配置后三种下载能力自动可用。
+`USER_AGENT` 必须设为空字符串。Scrapy 的 `UserAgentMiddleware` 默认会往请求注入 `User-Agent: Scrapy/x.x.x`，而 curl_cffi 在模拟浏览器时会自动携带对应浏览器的真实 User-Agent。如果不置空，Scrapy 注入的 User-Agent 会与 curl_cffi 的 TLS 指纹不匹配，导致被反爬系统识别。
+
+不需要任何其他额外开关，配置后三种下载能力自动可用。
 
 ### 2. 在 Spider 中使用
 
@@ -123,10 +126,11 @@ yield scrapy.Request(url, callback=self.parse)
 
 ## 注意事项
 
-1. cloudscraper 是同步库（基于 requests），Handler 内部通过 `deferToThread` 将同步调用放入线程池执行，不会阻塞 Twisted reactor
-2. cloudscraper 内部重定向已禁用（`allow_redirects=False`），重定向由 Scrapy 的 `RedirectMiddleware` 统一处理
-3. 响应的 `Content-Encoding` 头会被移除，解压由 Scrapy 的 `HttpCompressionMiddleware` 处理
-4. Scrapy 默认 reactor 已是 `AsyncioSelectorReactor`，无需额外配置 `TWISTED_REACTOR`
+1. **必须设置 `USER_AGENT = ""`**。否则 Scrapy 的 `UserAgentMiddleware` 会在请求到达下载处理器之前注入默认 User-Agent，覆盖 curl_cffi 模拟浏览器时自动携带的真实 User-Agent，导致 TLS 指纹与 User-Agent 不匹配
+2. cloudscraper 是同步库（基于 requests），Handler 内部通过 `deferToThread` 将同步调用放入线程池执行，不会阻塞 Twisted reactor
+3. cloudscraper 内部重定向已禁用（`allow_redirects=False`），重定向由 Scrapy 的 `RedirectMiddleware` 统一处理
+4. 响应的 `Content-Encoding` 头会被移除，解压由 Scrapy 的 `HttpCompressionMiddleware` 处理
+5. Scrapy 默认 reactor 已是 `AsyncioSelectorReactor`，无需额外配置 `TWISTED_REACTOR`
 
 ## 许可证
 
